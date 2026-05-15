@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analizador de Funciones — Ing. Mario De León | UMG</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.min.js"></script>
+<style>
+  :root {
+    --azul: #1F3864;
+    --azul-medio: #2E5FA3;
+    --azul-claro: #4A90D9;
+    --acento: #F0A500;
+    --fondo: #0A0F1E;
+    --fondo2: #111827;
+    --card: #161D30;
+    --borde: rgba(74,144,217,0.2);
+    --texto: #E8EDF5;
+    --texto2: #8B9BB4;
+    --exito: #22C55E;
+    --error: #EF4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Fondo animado */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 50% at 20% 20%, rgba(46,95,163,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(31,56,100,0.2) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Grid de puntos */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(rgba(74,144,217,0.08) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    padding: 40px 0 20px;
+    border-bottom: 1px solid var(--borde);
+    margin-bottom: 48px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo-block h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.1;
+  }
+
+  .logo-block h1 span { color: var(--acento); }
+
+  .logo-block p {
+    font-size: 13px;
+    color: var(--texto2);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(240,165,0,0.1);
+    border: 1px solid rgba(240,165,0,0.3);
+    border-radius: 24px;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--acento);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .badge::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--acento);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    margin-bottom: 56px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 16px;
+  }
+
+  .hero h2 .highlight {
+    background: linear-gradient(135deg, var(--azul-claro), var(--acento));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--texto2);
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* MAIN CARD */
+  .main-card {
+    background: var(--card);
+    border: 1px solid var(--borde);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.8s ease 0.2s both;
+  }
+
+  .card-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--azul-claro);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* INPUT */
+  .input-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .input-wrap {
+    flex: 1;
+    min-width: 220px;
+    position: relative;
+  }
+
+  .input-wrap label {
+    display: block;
+    font-size: 12px;
+    color: var(--texto2);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .func-input {
+    width: 100%;
+    background: var(--fondo2);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 14px 16px 14px 44px;
+    color: var(--texto);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .func-input:focus {
+    border-color: var(--azul-claro);
+    box-shadow: 0 0 0 3px rgba(74,144,217,0.12);
+  }
+
+  .input-icon {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    font-size: 16px;
+    pointer-events: none;
+  }
+
+  .range-wrap {
+    display: flex;
+    gap: 12px;
+  }
+
+  .range-field {
+    flex: 1;
+  }
+
+  .range-field label {
+    display: block;
+    font-size: 12px;
+    color: var(--texto2);
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .range-field input {
+    width: 100%;
+    background: var(--fondo2);
+    border: 1px solid var(--borde);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--texto);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .range-field input:focus { border-color: var(--azul-claro); }
+
+  /* BOTONES */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    min-width: 160px;
+    background: linear-gradient(135deg, var(--azul-medio), var(--azul-claro));
+    border: none;
+    border-radius: 12px;
+    padding: 14px 24px;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(46,95,163,0.4);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 14px 20px;
+    color: var(--texto2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--azul-claro); color: var(--texto); }
+
+  /* EJEMPLOS */
+  .examples {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .example-chip {
+    background: rgba(46,95,163,0.12);
+    border: 1px solid rgba(74,144,217,0.2);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--azul-claro);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .example-chip:hover {
+    background: rgba(46,95,163,0.25);
+    border-color: var(--azul-claro);
+  }
+
+  /* RESULTADOS */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @media (max-width: 600px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .result-card {
+    background: var(--fondo2);
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    padding: 20px;
+  }
+
+  .result-card.acento { border-color: rgba(240,165,0,0.3); }
+
+  .result-card .rc-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--texto2);
+    margin-bottom: 8px;
+  }
+
+  .result-card .rc-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(14px, 2vw, 18px);
+    color: var(--azul-claro);
+    word-break: break-all;
+    line-height: 1.4;
+  }
+
+  .result-card.acento .rc-value { color: var(--acento); }
+
+  /* CANVAS */
+  .canvas-wrap {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--borde);
+    background: var(--fondo2);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .canvas-legend {
+    display: flex;
+    gap: 20px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--borde);
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--texto2);
+  }
+
+  .legend-dot {
+    width: 24px; height: 3px;
+    border-radius: 2px;
+  }
+
+  /* PASOS */
+  .steps-card {
+    background: var(--card);
+    border: 1px solid var(--borde);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.8s ease 0.4s both;
+  }
+
+  .steps-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: #fff;
+  }
+
+  .step-item {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--azul), var(--azul-medio));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-text { font-size: 14px; color: var(--texto2); line-height: 1.6; }
+  .step-text strong { color: var(--texto); }
+  .step-formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    background: rgba(74,144,217,0.08);
+    border: 1px solid rgba(74,144,217,0.15);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    color: var(--azul-claro);
+    display: inline-block;
+  }
+
+  /* MENSAJE IA */
+  .ia-banner {
+    background: linear-gradient(135deg, rgba(31,56,100,0.8), rgba(46,95,163,0.5));
+    border: 1px solid rgba(74,144,217,0.3);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.8s ease 0.6s both;
+  }
+
+  .ia-banner::before {
+    content: '⚡';
+    position: absolute;
+    right: 24px;
+    top: 24px;
+    font-size: 48px;
+    opacity: 0.15;
+  }
+
+  .ia-banner h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #fff;
+  }
+
+  .ia-banner p {
+    font-size: 14px;
+    color: var(--texto2);
+    line-height: 1.7;
+    max-width: 700px;
+  }
+
+  .ia-banner p strong { color: var(--azul-claro); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--borde);
+    padding: 24px 0;
+    text-align: center;
+    margin-top: 32px;
+  }
+
+  footer p { font-size: 12px; color: var(--texto2); line-height: 1.8; }
+  footer a { color: var(--azul-claro); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* NOTIFICACION */
+  .notif {
+    position: fixed;
+    top: 24px; right: 24px;
+    background: var(--card);
+    border: 1px solid var(--exito);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 14px;
+    color: var(--exito);
+    transform: translateX(200px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 100;
+  }
+
+  .notif.show { transform: translateX(0); opacity: 1; }
+
+  /* ERROR */
+  .error-msg {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--error);
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="notif" id="notif">✓ ¡Función analizada!</div>
+
+<div class="container">
+
+  <header>
+    <div class="header-inner">
+      <div class="logo-block">
+        <h1>Analizador <span>Matemático</span></h1>
+        <p>Herramienta educativa con Inteligencia Artificial · UMG</p>
+      </div>
+      <div class="badge">IA EDUCATIVA ACTIVA</div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h2>Comprende las funciones<br><span class="highlight">de forma visual e inteligente</span></h2>
+    <p>Ingresa cualquier función matemática y obtén al instante su derivada, su gráfica y una explicación paso a paso. La educación del siglo XXI al alcance de todos.</p>
+  </div>
+
+  <!-- CALCULADORA PRINCIPAL -->
+  <div class="main-card">
+    <div class="card-label">Ingresa tu función</div>
+
+    <div class="input-row">
+      <div class="input-wrap">
+        <label>f(x) = </label>
+        <span class="input-icon">𝑓</span>
+        <input class="func-input" type="text" id="funcInput" placeholder="Ejemplo: x^3 - 2*x + 1" />
+      </div>
+      <div class="input-wrap" style="max-width:280px">
+        <label>Rango del eje X</label>
+        <div class="range-wrap">
+          <div class="range-field">
+            <label>Desde</label>
+            <input type="number" id="xMin" value="-5" />
+          </div>
+          <div class="range-field">
+            <label>Hasta</label>
+            <input type="number" id="xMax" value="5" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <div style="font-size:12px;color:var(--texto2);margin-bottom:8px;">Ejemplos rápidos:</div>
+      <div class="examples">
+        <span class="example-chip" onclick="setFunc('x^2')">x²</span>
+        <span class="example-chip" onclick="setFunc('x^3 - 3*x')">x³ − 3x</span>
+        <span class="example-chip" onclick="setFunc('sin(x)')">sin(x)</span>
+        <span class="example-chip" onclick="setFunc('cos(x)')">cos(x)</span>
+        <span class="example-chip" onclick="setFunc('e^x')">eˣ</span>
+        <span class="example-chip" onclick="setFunc('sqrt(x)')">√x</span>
+        <span class="example-chip" onclick="setFunc('ln(x)')">ln(x)</span>
+        <span class="example-chip" onclick="setFunc('x^4 - 4*x^2')">x⁴ − 4x²</span>
+        <span class="example-chip" onclick="setFunc('1/x')">1/x</span>
+        <span class="example-chip" onclick="setFunc('tan(x)')">tan(x)</span>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="analizar()">📊 Analizar función</button>
+      <button class="btn-secondary" onclick="limpiar()">Limpiar</button>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+
+    <!-- RESULTADOS -->
+    <div id="resultados" class="hidden">
+      <div class="results-grid">
+        <div class="result-card">
+          <div class="rc-label">Función original</div>
+          <div class="rc-value" id="resFunc">—</div>
+        </div>
+        <div class="result-card acento">
+          <div class="rc-label">Derivada f'(x)</div>
+          <div class="rc-value" id="resDeriv">—</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Valor en x = 0</div>
+          <div class="rc-value" id="resVal0">—</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Derivada en x = 0</div>
+          <div class="rc-value" id="resDerVal0">—</div>
+        </div>
+      </div>
+
+      <!-- GRAFICA -->
+      <div class="canvas-wrap">
+        <canvas id="grafica" width="1000" height="450"></canvas>
+        <div class="canvas-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#4A90D9"></div>
+            <span>f(x) — Función original</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#F0A500"></div>
+            <span>f'(x) — Derivada</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(255,255,255,0.2);height:1px"></div>
+            <span>Ejes coordenados</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASOS DE LA DERIVADA -->
+  <div class="steps-card" id="stepsCard" style="display:none">
+    <div class="steps-title">📚 ¿Cómo se calcula la derivada?</div>
+    <div id="stepsContent"></div>
+  </div>
+
+  <!-- BANNER IA -->
+  <div class="ia-banner">
+    <h3>🤖 La Inteligencia Artificial como herramienta educativa</h3>
+    <p>
+      Esta herramienta es un ejemplo de cómo la <strong>Inteligencia Artificial</strong> puede transformar la educación. 
+      Lo que antes requería libros, tablas y cálculos manuales complejos, hoy está disponible al instante para cualquier estudiante. 
+      Como docentes, nuestra misión es <strong>integrar estas tecnologías</strong> para que el aprendizaje sea más visual, 
+      accesible y significativo — preparando a nuestros estudiantes para los desafíos del siglo XXI. 
+      La Universidad Mariano Gálvez tiene la oportunidad de <strong>liderar este cambio generacional</strong> 
+      en la educación superior de Guatemala.
+    </p>
+  </div>
+
+  <footer>
+    <p>
+      Desarrollado por <strong>Ing. Mario René De León</strong> · Catedrático Universitario UMG<br>
+      <a href="https://sites.google.com/view/ingenieromariodeleon" target="_blank">Ver perfil profesional</a> · 
+      <a href="mailto:mdeleonn@miumg.edu.gt">mdeleonn@miumg.edu.gt</a>
+    </p>
+  </footer>
+
+</div>
+
+<script>
+  // ─── UTILIDADES ────────────────────────────────────────────────
+  function setFunc(f) {
+    document.getElementById('funcInput').value = f;
+    analizar();
+  }
+
+  function limpiar() {
+    document.getElementById('funcInput').value = '';
+    document.getElementById('resultados').classList.add('hidden');
+    document.getElementById('stepsCard').style.display = 'none';
+    document.getElementById('errorMsg').style.display = 'none';
+  }
+
+  function showNotif() {
+    const n = document.getElementById('notif');
+    n.classList.add('show');
+    setTimeout(() => n.classList.remove('show'), 2500);
+  }
+
+  function showError(msg) {
+    const e = document.getElementById('errorMsg');
+    e.textContent = '⚠ ' + msg;
+    e.style.display = 'block';
+    document.getElementById('resultados').classList.add('hidden');
+    document.getElementById('stepsCard').style.display = 'none';
+  }
+
+  // ─── ANALIZAR ──────────────────────────────────────────────────
+  function analizar() {
+    document.getElementById('errorMsg').style.display = 'none';
+    const raw = document.getElementById('funcInput').value.trim();
+    if (!raw) { showError('Por favor ingresa una función.'); return; }
+
+    const xMin = parseFloat(document.getElementById('xMin').value) || -5;
+    const xMax = parseFloat(document.getElementById('xMax').value) || 5;
+    if (xMin >= xMax) { showError('El rango de X no es válido. "Desde" debe ser menor que "Hasta".'); return; }
+
+    let expr, derivExpr;
+    try {
+      expr = math.parse(raw);
+      expr.compile();
+      const deriv = math.derivative(expr, 'x');
+      derivExpr = deriv;
+
+      // Valores en x=0
+      let val0 = '—', derVal0 = '—';
+      try { val0 = math.round(expr.evaluate({x:0}), 4); } catch(e) {}
+      try { derVal0 = math.round(derivExpr.evaluate({x:0}), 4); } catch(e) {}
+
+      document.getElementById('resFunc').textContent = 'f(x) = ' + raw;
+      document.getElementById('resDeriv').textContent = "f'(x) = " + derivExpr.toString();
+      document.getElementById('resVal0').textContent = 'f(0) = ' + val0;
+      document.getElementById('resDerVal0').textContent = "f'(0) = " + derVal0;
+
+      document.getElementById('resultados').classList.remove('hidden');
+      graficar(expr, derivExpr, xMin, xMax);
+      mostrarPasos(raw, derivExpr.toString());
+      showNotif();
+
+    } catch(err) {
+      showError('No se pudo interpretar la función. Verifica la sintaxis. Usa * para multiplicar (ej: 2*x), ^ para potencias.');
+    }
+  }
+
+  // ─── GRAFICAR ──────────────────────────────────────────────────
+  function graficar(expr, derivExpr, xMin, xMax) {
+    const canvas = document.getElementById('grafica');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const pad = { top: 32, right: 32, bottom: 48, left: 56 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    // Evaluar puntos
+    const N = 600;
+    const xs = [], ys = [], yds = [];
+    for (let i = 0; i <= N; i++) {
+      const x = xMin + (xMax - xMin) * i / N;
+      xs.push(x);
+      try { const v = expr.evaluate({x}); ys.push(isFinite(v) ? v : null); } catch { ys.push(null); }
+      try { const v = derivExpr.evaluate({x}); yds.push(isFinite(v) ? v : null); } catch { yds.push(null); }
+    }
+
+    const allY = [...ys, ...yds].filter(v => v !== null && isFinite(v));
+    if (allY.length === 0) return;
+    let yMin = Math.min(...allY), yMax = Math.max(...allY);
+    const yPad = (yMax - yMin) * 0.12 || 1;
+    yMin -= yPad; yMax += yPad;
+
+    const toCanvasX = x => pad.left + (x - xMin) / (xMax - xMin) * plotW;
+    const toCanvasY = y => pad.top + (1 - (y - yMin) / (yMax - yMin)) * plotH;
+
+    // Fondo
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(74,144,217,0.06)';
+    ctx.lineWidth = 1;
+    const xSteps = 10, ySteps = 8;
+    for (let i = 0; i <= xSteps; i++) {
+      const x = pad.left + i / xSteps * plotW;
+      ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + plotH); ctx.stroke();
+    }
+    for (let i = 0; i <= ySteps; i++) {
+      const y = pad.top + i / ySteps * plotH;
+      ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + plotW, y); ctx.stroke();
+    }
+
+    // Ejes
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1;
+    if (yMin <= 0 && yMax >= 0) {
+      const y0 = toCanvasY(0);
+      ctx.beginPath(); ctx.moveTo(pad.left, y0); ctx.lineTo(pad.left + plotW, y0); ctx.stroke();
+    }
+    if (xMin <= 0 && xMax >= 0) {
+      const x0 = toCanvasX(0);
+      ctx.beginPath(); ctx.moveTo(x0, pad.top); ctx.lineTo(x0, pad.top + plotH); ctx.stroke();
+    }
+
+    // Labels eje X
+    ctx.fillStyle = 'rgba(139,155,180,0.8)';
+    ctx.font = '11px DM Sans, sans-serif';
+    ctx.textAlign = 'center';
+    const xLabelCount = 6;
+    for (let i = 0; i <= xLabelCount; i++) {
+      const x = xMin + (xMax - xMin) * i / xLabelCount;
+      const cx = toCanvasX(x);
+      ctx.fillText(Math.round(x * 10) / 10, cx, pad.top + plotH + 18);
+    }
+
+    // Labels eje Y
+    ctx.textAlign = 'right';
+    const yLabelCount = 5;
+    for (let i = 0; i <= yLabelCount; i++) {
+      const y = yMin + (yMax - yMin) * i / yLabelCount;
+      const cy = toCanvasY(y);
+      ctx.fillText(Math.round(y * 10) / 10, pad.left - 8, cy + 4);
+    }
+
+    // Dibujar curva helper
+    function drawCurve(ys, color, lineWidth = 2.5) {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      let drawing = false;
+      for (let i = 0; i <= N; i++) {
+        if (ys[i] === null) { drawing = false; continue; }
+        const cx = toCanvasX(xs[i]);
+        const cy = toCanvasY(ys[i]);
+        if (!drawing) { ctx.moveTo(cx, cy); drawing = true; }
+        else ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+
+    // Sombra f(x)
+    ctx.save();
+    ctx.beginPath();
+    let first = true;
+    for (let i = 0; i <= N; i++) {
+      if (ys[i] === null) { first = true; continue; }
+      const cx = toCanvasX(xs[i]), cy = toCanvasY(ys[i]);
+      if (first) { ctx.moveTo(cx, cy); first = false; }
+      else ctx.lineTo(cx, cy);
+    }
+    const y0line = Math.min(Math.max(toCanvasY(0), pad.top), pad.top + plotH);
+    ctx.lineTo(toCanvasX(xMax), y0line);
+    ctx.lineTo(toCanvasX(xMin), y0line);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+    grad.addColorStop(0, 'rgba(74,144,217,0.18)');
+    grad.addColorStop(1, 'rgba(74,144,217,0)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+
+    drawCurve(yds, '#F0A500', 2);
+    drawCurve(ys, '#4A90D9', 3);
+  }
+
+  // ─── PASOS ─────────────────────────────────────────────────────
+  function mostrarPasos(funcStr, derivStr) {
+    const reglas = detectarReglas(funcStr);
+    let html = '';
+
+    html += `<div class="step-item">
+      <div class="step-num">1</div>
+      <div class="step-text"><strong>Función a derivar:</strong><br>
+        <div class="step-formula">f(x) = ${funcStr}</div>
+      </div>
+    </div>`;
+
+    reglas.forEach((r, i) => {
+      html += `<div class="step-item">
+        <div class="step-num">${i+2}</div>
+        <div class="step-text"><strong>${r.titulo}:</strong><br>${r.desc}
+          ${r.formula ? `<div class="step-formula">${r.formula}</div>` : ''}
+        </div>
+      </div>`;
+    });
+
+    html += `<div class="step-item">
+      <div class="step-num" style="background:linear-gradient(135deg,#F0A500,#E08800)">✓</div>
+      <div class="step-text"><strong>Resultado final:</strong><br>
+        <div class="step-formula" style="color:var(--acento)">f'(x) = ${derivStr}</div>
+      </div>
+    </div>`;
+
+    document.getElementById('stepsContent').innerHTML = html;
+    document.getElementById('stepsCard').style.display = 'block';
+  }
+
+  function detectarReglas(f) {
+    const reglas = [];
+    if (/\^/.test(f) && !/sin|cos|tan|e\^/.test(f)) {
+      reglas.push({ titulo: 'Regla de la potencia', desc: 'Para f(x) = xⁿ, la derivada es f\'(x) = n·x^(n-1).', formula: 'd/dx [xⁿ] = n·xⁿ⁻¹' });
+    }
+    if (/sin/.test(f)) {
+      reglas.push({ titulo: 'Derivada del seno', desc: 'La derivada de sin(x) es cos(x).', formula: 'd/dx [sin(x)] = cos(x)' });
+    }
+    if (/cos/.test(f)) {
+      reglas.push({ titulo: 'Derivada del coseno', desc: 'La derivada de cos(x) es −sin(x).', formula: 'd/dx [cos(x)] = −sin(x)' });
+    }
+    if (/tan/.test(f)) {
+      reglas.push({ titulo: 'Derivada de la tangente', desc: 'La derivada de tan(x) es sec²(x).', formula: 'd/dx [tan(x)] = sec²(x)' });
+    }
+    if (/e\^/.test(f)) {
+      reglas.push({ titulo: 'Derivada de la exponencial', desc: 'La derivada de eˣ es eˣ (es su propia derivada).', formula: 'd/dx [eˣ] = eˣ' });
+    }
+    if (/ln/.test(f)) {
+      reglas.push({ titulo: 'Derivada del logaritmo natural', desc: 'La derivada de ln(x) es 1/x.', formula: 'd/dx [ln(x)] = 1/x' });
+    }
+    if (/sqrt/.test(f)) {
+      reglas.push({ titulo: 'Derivada de la raíz cuadrada', desc: 'La raíz cuadrada es x^(1/2), su derivada es 1/(2√x).', formula: 'd/dx [√x] = 1/(2√x)' });
+    }
+    if (/\+|-/.test(f)) {
+      reglas.push({ titulo: 'Regla de la suma y diferencia', desc: 'La derivada de una suma o diferencia es la suma o diferencia de las derivadas.', formula: 'd/dx [f(x) ± g(x)] = f\'(x) ± g\'(x)' });
+    }
+    if (reglas.length === 0) {
+      reglas.push({ titulo: 'Regla general', desc: 'Se aplican las reglas de derivación correspondientes al tipo de función.', formula: null });
+    }
+    return reglas;
+  }
+
+  // Enter para analizar
+  document.getElementById('funcInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') analizar();
+  });
+
+  // Cargar ejemplo al inicio
+  window.addEventListener('load', () => {
+    document.getElementById('funcInput').value = 'x^3 - 3*x';
+    analizar();
+  });
+</script>
+</body>
+</html>
